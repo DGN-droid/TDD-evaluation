@@ -2,6 +2,8 @@
 
 ## Travail réalisé en groupe
 
+Classe : **L3IRTAL1**
+
 - CODJO Axelle
 - ADEROMOU Exauce
 - DANGNIVO Stefan
