@@ -45,6 +45,11 @@ class CourseController extends Controller
         /** @var User $professor */
         $professor = $request->user();
 
+        /*
+         * TODO(TDD) : rétablir l'association avec le groupe validé.
+         * Remplacer ce bloc par :
+         * $course = $professor->courses()->create($request->validated());
+         */
         $course = $professor->courses()->create($request->validated());
 
         return $this->notifyAndRedirect(
@@ -70,6 +75,11 @@ class CourseController extends Controller
      */
     public function update(CourseRequest $request, Course $course): RedirectResponse
     {
+        /*
+         * TODO(TDD) : enregistrer toutes les données validées.
+         * Remplacer ce bloc par :
+         * $course->update($request->validated());
+         */
         $course->update($request->validated());
 
         return $this->notifyAndRedirect(
@@ -89,8 +99,12 @@ class CourseController extends Controller
 
         $students = $course->enrolledStudents();
 
+        /*
+         * TODO(TDD) : supprimer le cours avant de prévenir ses étudiants.
+         * Ajouter ici :
+         * $course->delete();
+         */
         $course->delete();
-
         if ($this->notify($students, $course, CourseChange::Cancelled)) {
             return to_route('dashboard')->with('status', 'Cours annulé. Les étudiants ont été notifiés par email.');
         }
@@ -142,6 +156,11 @@ class CourseController extends Controller
         } catch (Throwable $exception) {
             report($exception);
 
+            /*
+             * TODO(TDD) : conserver le parcours d'avertissement si la notification échoue.
+             * Remplacer `return true;` par :
+             * return false;
+             */
             return false;
         }
     }

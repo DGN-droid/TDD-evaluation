@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\ClosedRoomController;
 use App\Http\Controllers\Admin\GroupController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\CourseController;
@@ -18,6 +19,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('{group}/edit', [GroupController::class, 'edit'])->name('.edit');
         Route::put('{group}', [GroupController::class, 'update'])->name('.update');
         Route::delete('{group}', [GroupController::class, 'destroy'])->name('.destroy');
+    });
+
+    Route::middleware('can:manage-rooms')->prefix('admin/rooms')->name('admin.rooms')->group(function () {
+        Route::get('/', [ClosedRoomController::class, 'index'])->name('.index');
+        Route::post('/', [ClosedRoomController::class, 'store'])->name('.store');
+        Route::delete('{closedRoom}', [ClosedRoomController::class, 'destroy'])->name('.destroy');
     });
 });
 

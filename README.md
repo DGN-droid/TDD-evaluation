@@ -1,73 +1,250 @@
-# Campus Planning
+# Les salles fermées
 
-Application d'emploi du temps universitaire, utilisée comme base pour le cours de TDD (Test-Driven Development) de L3.
+## Travail réalisé en groupe
 
-Les professeurs programment leurs cours pour un groupe d'étudiants. L'administrateur gère les groupes. Les étudiants voient les cours de leurs groupes et chaque participant reçoit un email quand un cours est créé, modifié ou annulé.
+- CODJO Axelle
+- ADEROMOU Exauce
+- DANGNIVO Stefan
+- OKANLAWON Dontoi's
 
-Construite avec Laravel 13, des vues Blade simples et Tailwind CSS 4. Les tests utilisent Pest.
+## Besoin fonctionnel
 
-## Fonctionnalités
+L'application doit permettre à un administrateur de fermer temporairement une
+salle en indiquant un motif : travaux, panne, inondation, maintenance, etc.
 
-- Calendrier de la semaine, du lundi au samedi, de 08:00 à 20:00.
-- Trois rôles : administrateur, professeur, étudiant.
-- Création, modification et annulation d'un cours, avec un contrôle des chevauchements pour un même professeur.
-- Groupes d'étudiants gérés par l'administrateur. Un cours est suivi par un groupe.
-- Notifications par email. Un email en échec n'annule pas l'opération.
-- Connexion par email et mot de passe, avec vérification de l'email.
+Une salle fermée ne peut pas être utilisée pour programmer ou déplacer un
+cours. Un administrateur peut la rouvrir lorsqu'elle redevient disponible.
 
-## Installation
+## Règles métier
 
-Prérequis : PHP 8.4, Composer, Node.js et npm. La base de données par défaut est SQLite.
+- Un administrateur peut fermer une salle avec un motif obligatoire.
+- Un administrateur peut consulter la liste des salles fermées.
+- Un administrateur peut rouvrir une salle.
+- Un professeur ne peut pas programmer un cours dans une salle fermée.
+- Un professeur ne peut pas déplacer son cours dans une salle fermée.
+- Un professeur ne peut pas fermer ou rouvrir une salle.
+- Un étudiant ne peut pas fermer ou rouvrir une salle.
+- Une salle déjà fermée ne peut pas être fermée une deuxième fois.
+- Le motif de fermeture est obligatoire et limité à 1000 caractères.
 
-```bash
-composer setup
-php artisan migrate:fresh --seed
+## Tests fonctionnels
+
+Les dix scénarios sont regroupés dans un seul fichier :
+
+```text
+tests/Feature/Admin/ClosedRoomTest.php
 ```
 
-## Lancer l'application
+Les tests couvrent :
+
+1. fermeture d'une salle par un administrateur avec un motif ;
+2. affichage de la liste des salles fermées ;
+3. réouverture d'une salle par un administrateur ;
+4. interdiction pour un professeur de fermer une salle ;
+5. interdiction pour un étudiant de fermer une salle ;
+6. interdiction pour un professeur de rouvrir une salle ;
+7. interdiction pour un étudiant de rouvrir une salle ;
+8. interdiction de programmer un cours dans une salle fermée ;
+9. interdiction de déplacer un cours dans une salle fermée ;
+10. obligation de renseigner le motif de fermeture.
+
+Lancer uniquement ces tests :
 
 ```bash
-composer run dev
+php artisan test tests/Feature/Admin/ClosedRoomTest.php
 ```
 
-L'application est disponible sur `http://localhost:8000`.
-
-## Comptes de démonstration
-
-Mot de passe commun : `password`.
-
-| Rôle | Email |
-| --- | --- |
-| Administrateur | `admin@univ.test` |
-| Professeur | `awa.sossou@univ.test` |
-| Professeur | `koffi.dossou@univ.test` |
-| Étudiant | `alice.houngbo@univ.test` |
-| Étudiant | `bob.adjovi@univ.test` |
-
-## Tests
+Lancer toute la suite :
 
 ```bash
 php artisan test
 ```
 
-Pour lancer aussi le formatage (Pint) et l'analyse statique (PHPStan) :
+## Organisation du code
 
-```bash
-composer test
+### Modèle
+
+Fichier :
+
+```text
+app/Models/ClosedRoom.php
 ```
 
-## Exercice : les jours spéciaux
+Le modèle représente une salle fermée et contient :
 
-À vous d'ajouter cette fonctionnalité, en TDD :
+- `room` : la salle concernée ;
+- `reason` : le motif de fermeture.
 
-> Un administrateur déclare un jour spécial (par exemple une journée pédagogique). Ce jour-là, aucun cours ne peut être programmé ni déplacé.
+### Migration
 
-Commencez par la liste des scénarios, écrivez un test qui échoue, puis le code le plus simple qui le fait passer.
+Fichier :
 
-## Branche `draft`
+```text
+database/migrations/2026_12_01_000000_create_closed_rooms_table.php
+```
 
-La branche `draft` contient une solution de l'exercice des jours spéciaux. Consultez-la seulement après avoir essayé.
+La table `closed_rooms` contient :
+
+- `room`, avec une contrainte d'unicité ;
+- `reason` ;
+- les dates de création et de modification.
+
+### Factory
+
+Fichier :
+
+```text
+database/factories/ClosedRoomFactory.php
+```
+
+La factory fournit des données de test pour une salle et un motif.
+
+### Contrôleur
+
+Fichier :
+
+```text
+app/Http/Controllers/Admin/ClosedRoomController.php
+```
+
+Le contrôleur contient trois actions :
+
+- `index()` affiche les salles fermées ;
+- `store()` valide et enregistre une fermeture ;
+- `destroy()` supprime la fermeture et rouvre la salle.
+
+### Routes
+
+Fichier :
+
+```text
+routes/web.php
+```
+
+Routes utilisées :
+
+```php
+Route::get('/', [ClosedRoomController::class, 'index'])
+    ->name('admin.rooms.index');
+
+Route::post('/', [ClosedRoomController::class, 'store'])
+    ->name('admin.rooms.store');
+
+Route::delete('/{closedRoom}', [ClosedRoomController::class, 'destroy'])
+    ->name('admin.rooms.destroy');
+```
+
+Ces routes sont protégées par le droit `manage-rooms`, réservé aux
+administrateurs.
+
+### Autorisation
+
+Fichier :
+
+```text
+app/Providers/AppServiceProvider.php
+```
+
+Règle d'autorisation :
+
+```php
+Gate::define(
+    'manage-rooms',
+    fn (User $user): bool => $user->isAdmin(),
+);
+```
+
+Le middleware refuse automatiquement l'accès aux professeurs et aux
+étudiants avec une réponse HTTP `403`.
+
+### Blocage des cours
+
+Fichier :
+
+```text
+app/Http/Requests/CourseRequest.php
+```
+
+Après la validation générale du formulaire, le code vérifie si la salle est
+fermée :
+
+```php
+if (ClosedRoom::query()
+    ->where('room', $this->string('room'))
+    ->exists()
+) {
+    $validator->errors()->add(
+        'room',
+        'Cette salle est actuellement fermée.',
+    );
+}
+```
+
+Cette vérification est exécutée lors de la création et de la modification
+d'un cours. Elle empêche donc à la fois la programmation et le déplacement
+vers une salle fermée.
+
+## Interface administrateur
+
+Vue :
+
+```text
+resources/views/admin/closed-rooms/index.blade.php
+```
+
+La page permet de :
+
+- choisir une salle ;
+- saisir le motif de fermeture ;
+- consulter les salles actuellement fermées ;
+- cliquer sur « Rouvrir » pour libérer une salle.
+
+Le lien « Salles fermées » est visible dans la navigation uniquement pour les
+administrateurs :
+
+```text
+resources/views/partials/navigation.blade.php
+```
+
+## Vérification manuelle
+
+1. Se connecter avec un compte administrateur.
+2. Ouvrir « Salles fermées ».
+3. Fermer une salle avec le motif « Travaux ».
+4. Vérifier que la salle apparaît dans la liste.
+5. Se connecter avec un compte professeur.
+6. Essayer de programmer un cours dans cette salle.
+7. Vérifier que le formulaire affiche l'erreur :
+   `Cette salle est actuellement fermée.`
+8. Essayer de déplacer un cours dans cette salle.
+9. Vérifier que l'opération est refusée.
+10. Revenir avec le compte administrateur et rouvrir la salle.
+11. Vérifier qu'un cours peut de nouveau y être programmé.
+
+## Commandes utiles
+
+Appliquer les migrations :
 
 ```bash
-git switch draft
+php artisan migrate
 ```
+
+Vérifier la syntaxe des fichiers PHP :
+
+```bash
+php -l app/Models/ClosedRoom.php
+php -l app/Http/Controllers/Admin/ClosedRoomController.php
+php -l app/Http/Requests/CourseRequest.php
+```
+
+Afficher les routes de gestion des salles :
+
+```bash
+php artisan route:list --path=admin/rooms
+```
+
+## Résultat attendu
+
+La fonctionnalité est correcte lorsque les dix tests de
+`ClosedRoomTest.php` passent et que la suite complète ne contient aucune
+régression.

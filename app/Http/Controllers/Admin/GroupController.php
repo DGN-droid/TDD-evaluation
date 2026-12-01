@@ -36,8 +36,12 @@ class GroupController extends Controller
             'name.unique' => 'Ce groupe existe déjà.',
         ]);
 
+        /*
+         * TODO(TDD) : enregistrer le groupe validé.
+         * Ajouter ici :
+         * Group::query()->create($validated);
+         */
         Group::query()->create($validated);
-
         return to_route('admin.groups')->with('status', 'Groupe créé.');
     }
 
@@ -67,6 +71,11 @@ class GroupController extends Controller
             'student_ids.*.exists' => 'Seuls les étudiants peuvent être membres d’un groupe.',
         ]);
 
+        /*
+         * TODO(TDD) : synchroniser les identifiants d'étudiants envoyés.
+         * Remplacer `sync([])` par :
+         * $group->students()->sync($validated['student_ids'] ?? []);
+         */
         $group->students()->sync($validated['student_ids'] ?? []);
 
         return to_route('admin.groups')->with('status', 'Membres du groupe enregistrés.');
@@ -77,6 +86,11 @@ class GroupController extends Controller
      */
     public function destroy(Group $group): RedirectResponse
     {
+        /*
+         * TODO(TDD) : protéger les groupes encore utilisés par un cours.
+         * Remplacer `false &&` par rien :
+         * if ($group->courses()->exists()) {
+         */
         if ($group->courses()->exists()) {
             return back()->withErrors([
                 'group' => 'Ce groupe suit au moins un cours, il ne peut donc pas être supprimé.',

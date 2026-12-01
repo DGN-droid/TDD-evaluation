@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\Room;
 use App\Enums\Weekday;
+use App\Models\ClosedRoom;
 use App\Models\Course;
 use App\Models\User;
 use Closure;
@@ -90,6 +91,10 @@ class CourseRequest extends FormRequest
                 if ($this->overlapsAnotherCourse()) {
                     $validator->errors()->add('starts_at', 'Ce créneau chevauche un autre cours que vous enseignez déjà.');
                 }
+
+                if (ClosedRoom::query()->where('room', $this->string('room'))->exists()) {
+                    $validator->errors()->add('room', 'Cette salle est actuellement fermée.');
+                }
             },
         ];
     }
@@ -115,6 +120,12 @@ class CourseRequest extends FormRequest
         return $professor->courses()
             ->where('day_of_week', $this->integer('day_of_week'))
             ->when($this->editedCourse(), fn ($query, Course $course) => $query->whereKeyNot($course->id))
+            /*
+             * TODO(TDD) : les cours qui se suivent sont autorisés ; seuls les vrais chevauchements comptent.
+             * Remplacer `<=` et `>=` par `<` et `>` :
+             * ->where('starts_at', '<', $this->string('ends_at').':00')
+             * ->where('ends_at', '>', $this->string('starts_at').':00')
+             */
             ->where('starts_at', '<', $this->string('ends_at').':00')
             ->where('ends_at', '>', $this->string('starts_at').':00')
             ->exists();
