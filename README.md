@@ -7,14 +7,19 @@
 - DANGNIVO Stefan
 - OKANLAWON Dontoi's
 
-## Règles métier
+## Consigne
 
-- Un administrateur peut fermer une salle avec un motif obligatoire.
-- Un administrateur peut voir la liste des salles fermées.
-- Un administrateur peut rouvrir une salle.
-- Un professeur ne peut pas programmer un cours dans une salle fermée.
-- Un professeur ne peut pas déplacer un cours dans une salle fermée.
-- Un professeur ou un étudiant ne peut pas fermer ou rouvrir une salle.
+- En tant qu'**administrateur**, je veux fermer une salle en indiquant un motif
+  (travaux, panne, inondation…), pour qu'aucun cours n'y soit programmé.
+- En tant qu'**administrateur**, je veux voir la liste des salles fermées.
+- En tant qu'**administrateur**, je veux rouvrir une salle, pour qu'on puisse de
+  nouveau y programmer des cours.
+- En tant que **professeur**, je ne peux pas programmer un cours dans une salle
+  fermée.
+- En tant que **professeur**, je ne peux pas déplacer un de mes cours dans une
+  salle fermée.
+- En tant que **professeur** ou **étudiant**, je ne peux pas fermer ni rouvrir
+  une salle.
 
 ## Tests
 
